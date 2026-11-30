@@ -139,3 +139,122 @@ On ShopKaro: before blocking, 3 of 3 tracker requests got out. After blocking, 0
 
 ### 🏅 Badge
 **🛑 Leak Blocker**
+
+---
+
+## Milestone 5: Ask for answers ⚖️
+**Date:** 30 Nov 2026
+
+### What was built
+- A **📄 Evidence report & request letter** button under the leak alert. It opens `report.html` in a new tab.
+- The page shows a table of every leak (company, disguise, where, time, leaked or stopped) and a ready-made letter
+  to the website's Grievance Officer under the **Digital Personal Data Protection Act, 2023**.
+- Type your name and real email and the letter updates as you type. **Copy** it, or **Download** the whole report as one HTML file.
+
+### Glossary
+| Term | Meaning |
+|---|---|
+| **DPDP Act, 2023** | India's personal data protection law |
+| **Data Principal** | You, the person the data is about |
+| **Data Fiduciary** | The company that decides what happens to your data (the website) |
+| **Grievance Officer** | The person a company must name to answer privacy complaints |
+| **Phased rollout** | The DPDP Rules (Nov 2025) give companies about 18 months, so some rights may not be enforceable yet |
+| **Blob / download link** | How a page creates a file in memory and lets you save it |
+
+### Why it is honest
+The page says clearly that the letter is a template and not legal advice, and Veilbreak never sends anything itself.
+
+---
+
+## Milestone 6: Consent Lie Detector 🍪🤥
+**Date:** 30 Nov 2026
+
+### What was built
+- A **🍪 Check "Reject all"** button. Veilbreak finds the cookie banner's reject button (also inside iframes), clicks it,
+  reloads the page, and lists the **known trackers** that still load.
+- `domains.js`: `baseDomain()` and a hand-picked list of known tracker companies, shared by the popup and the background helper.
+- ShopKaro got a cookie banner: `shop.html` lies (loads the tracker anyway), `shop.html?honest=1` keeps its promise.
+
+### Result
+- Lying shop: *"🤥 Consent lie: 1 known tracker still loaded after you clicked Reject all"*
+- Honest shop: *"✅ Reject all respected"*
+
+### Glossary
+| Term | Meaning |
+|---|---|
+| **Consent** | Your yes or no to being tracked |
+| **Cookie banner** | The "Accept all / Reject all" bar websites show |
+| **iframe** | A web page inside a web page. Many banners live in one |
+| **allFrames: true** | Run our script in every frame of the page, not only the main one |
+
+---
+
+## Extra: Phone canary + MD5 🔐
+**Date:** 30 Nov 2026
+
+### What was built
+- The canary is now an email **and** a phone number. The phone starts with `555`: Indian mobile numbers start with 6, 7, 8 or 9,
+  so it can never belong to a real person.
+- Phone numbers are checked as `5551234567`, `915551234567` and `+915551234567`, because ad tools hash them with the country code.
+- **MD5** support. Chrome's `crypto.subtle` has no MD5 (it is no longer safe for passwords), so `leaks.js` has its own small
+  MD5 function. It was checked against Node.js's MD5 on 4 test strings.
+
+### My MD5 challenge answer
+Write the MD5 algorithm ourselves (it is public, RFC 1321): pad the data, process it in 64-byte blocks with 64 rounds of
+bit operations, and print the four 32-bit results as hex.
+
+---
+
+## Extra: Privacy Score 📊
+A single A–F grade at the top of the popup, like GateKeep's score. Start at 100, then:
+- each third-party company: −1 (max −20)
+- each known tracker company: −3 (max −30)
+- each company that received your canary (not blocked): −40
+- "Reject all" ignored: −20
+
+Grades: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, F below. Results: example.com **A (100)**, ShopKaro **D (55)**, Times of India **D (50)**.
+
+### Bug Hunt #3: old leaks blamed on a new website
+The canary and its leaks stayed attached to the tab, so after moving from ShopKaro to Times of India, TOI was blamed for
+ShopKaro's leak. Fix: when the tab opens a **different** website, forget the canary and the leaks.
+Lesson: *data must be tied to what it belongs to (the website), not just where it is shown (the tab).*
+
+---
+
+## Extra: Shadow API Map 🗺️
+**Date:** 30 Nov 2026
+
+### What was built
+A new **Veilbreak** tab inside DevTools (press **F12**). Press **Reload page and record**, and it:
+1. Records every **API call** the page makes (JSON/XML data, not pictures or fonts).
+2. Groups them into **endpoints**: `/api/users/1042` and `/api/users/7` become one endpoint `/api/users/{id}`.
+3. Flags problems:
+   - 🔴 a **secret in the URL** (`?token=...`): URLs are saved in history and server logs
+   - 🔴 sent **without encryption** (`http://` to another computer)
+   - 🔴 a **12-digit number that looks like Aadhaar** in a response
+   - 🟡 **emails / phone numbers** in a response (is the API sending more than the page needs?)
+   - 🔵 **counting numbers as IDs** (try `/users/1043`: if you get someone else's data, that is an IDOR bug)
+   - 🔵 a **third-party API**
+4. **Export OpenAPI (.json)**: the standard file format developers use to describe an API.
+
+On ShopKaro it found: a token in `/api/orders?token=...`, and `/api/users/{id}` returning an email, a phone number and an Aadhaar-like number.
+
+### Glossary
+| Term | Meaning |
+|---|---|
+| **API** | The "back door" a website's code uses to fetch data (usually JSON) |
+| **Endpoint** | One address of an API, e.g. `GET /api/users/{id}` |
+| **DevTools panel** | A tab inside F12, added with `devtools_page` in the manifest |
+| **IDOR** | Insecure Direct Object Reference: changing an ID in the URL shows someone else's data |
+| **OpenAPI** | A standard JSON/YAML description of an API |
+| **Pure function** | A function that only uses its inputs (no browser calls), so it is easy to test (`apimap.js`) |
+
+---
+
+## Testing 🧪
+`tests/` has automated tests that open a real (headless) Chrome with Veilbreak loaded and check each feature on ShopKaro:
+`canary`, `block`, `consent`, `report`, `panel`. Run `python demo/serve.py`, then `npm test`.
+Lesson: *a test is a robot that clicks the buttons for you every time you change code, so old features don't break silently.*
+
+## 🏅 All badges
+🧩 Extension Maker · 🕵️ Network Detective · 🔐 Hash Hunter · 🛑 Leak Blocker · ⚖️ Privacy Lawyer · 🤥 Lie Detector · 🗺️ API Cartographer
