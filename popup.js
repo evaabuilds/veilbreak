@@ -68,10 +68,10 @@ function computeScore({ thirdParties, trackers, leaks, consent }) {
   const consentLie = consent && consent.phase === 'after' && consent.trackers.length > 0;
   const reasons = [];
   let score = 100;
-  const take = (points, reason) => { if (points > 0) { score -= points; reasons.push(`-${points} ${reason}`); } };
-  take(Math.min(thirdParties, 20), `${thirdParties} third-party companies`);
+  const take = (points, reason) => { if (points > 0) { score -= points; reasons.push(`${reason} (-${points})`); } };
+  take(Math.min(thirdParties, 20), `${thirdParties} third parties`);
   take(Math.min(trackers * 3, 30), `${trackers} known trackers`);
-  take(leakedCompanies * 40, `your details leaked to ${leakedCompanies} company(ies)`);
+  take(leakedCompanies * 40, `details leaked to ${leakedCompanies} ${leakedCompanies === 1 ? 'company' : 'companies'}`);
   take(consentLie ? 20 : 0, '"Reject all" was ignored');
   score = Math.max(0, score);
   const grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'F';
@@ -362,7 +362,7 @@ async function showConsent(tabId) {
     title.textContent = `✅ "${check.clicked}" respected: no known trackers loaded after it`;
   } else {
     panel.className = 'leak-box';
-    title.textContent = `🤥 Consent lie: ${check.trackers.length} known tracker(s) still loaded after you clicked "${check.clicked}"`;
+    title.textContent = `🤥 Consent lie: ${check.trackers.length} known ${check.trackers.length === 1 ? 'tracker' : 'trackers'} still loaded after you clicked "${check.clicked}"`;
   }
   panel.appendChild(title);
   for (const host of check.trackers) {
