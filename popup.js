@@ -62,7 +62,7 @@ async function showLeaks(tabId, site) {
     return; // no canary planted on this page yet
   }
   if (found.length === 0) {
-    box.innerHTML = '<div class="safe-box">✅ No leak of your canary email seen yet.</div>';
+    box.innerHTML = '<div class="safe-box">✅ No leak of your canary details seen yet.</div>';
     return;
   }
 
@@ -72,11 +72,11 @@ async function showLeaks(tabId, site) {
   if (leaked.length === 0) {
     // Every attempt was stopped by our block rules.
     panel.className = 'safe-box';
-    title.textContent = `🛡️ Veilbreak blocked all ${found.length} attempts to send your email`;
+    title.textContent = `🛡️ Veilbreak blocked all ${found.length} attempts to send your details`;
   } else {
     panel.className = 'leak-box';
     const companyCount = new Set(leaked.map((l) => baseDomain(l.host))).size;
-    title.textContent = `⚠️ Your email leaked to ${companyCount} ${companyCount === 1 ? 'company' : 'companies'}`;
+    title.textContent = `⚠️ Your details leaked to ${companyCount} ${companyCount === 1 ? 'company' : 'companies'}`;
   }
   panel.appendChild(title);
 
@@ -187,42 +187,61 @@ function makeCanaryEmail() {
   return `veil.${code}@example.com`;
 }
 
-// This function is copied into the WEBSITE and runs there (not in the popup).
-// It finds email boxes in the page's forms and types the canary into them.
-function fillEmailFields(canary) {
-  const fields = document.querySelectorAll(
-    'input[type="email"], input[name*="mail" i], input[id*="mail" i], input[autocomplete="email"]'
-  );
-  for (const field of fields) {
-    field.focus();
-    field.value = canary;
-    // Tell the page "the user typed something", so its scripts react as they would to real typing.
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    field.dispatchEvent(new Event('change', { bubbles: true }));
-    field.blur();
+// Makes a fake Indian-style phone number such as "5550147281".
+// Indian mobile numbers start with 6, 7, 8 or 9, so a number starting with 555 cannot belong to a real person.
+function makeCanaryPhone() {
+  let digits = '555';
+  for (let i = 0; i < 7; i++) {
+    digits += Math.floor(Math.random() * 10);
   }
-  return fields.length; // how many boxes we filled
+  return digits;
+}
+
+// This function is copied into the WEBSITE and runs there (not in the popup).
+// It finds email and phone boxes in the page's forms and types the canary values into them.
+function fillCanaryFields(canary) {
+  const groups = [
+    { value: canary.email, selector: 'input[type="email"], input[name*="mail" i], input[id*="mail" i], input[autocomplete="email"]' },
+    { value: canary.phone, selector: 'input[type="tel"], input[name*="phone" i], input[id*="phone" i], input[name*="mobile" i], input[id*="mobile" i], input[autocomplete="tel"]' },
+  ];
+  const counts = [];
+  for (const group of groups) {
+    const fields = document.querySelectorAll(group.selector);
+    for (const field of fields) {
+      field.focus();
+      field.value = group.value;
+      // Tell the page "the user typed something", so its scripts react as they would to real typing.
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      field.blur();
+    }
+    counts.push(fields.length);
+  }
+  return counts; // [email boxes filled, phone boxes filled]
 }
 
 async function fillCanary() {
   const status = document.getElementById('canaryStatus');
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const canary = makeCanaryEmail();
+  const canary = { email: makeCanaryEmail(), phone: makeCanaryPhone() };
 
   // Remember which canary belongs to which tab, so background.js knows what to look for.
   await chrome.storage.session.set({ ['canary-' + tab.id]: canary });
 
   try {
-    // chrome.scripting runs fillEmailFields inside the website's tab.
+    // chrome.scripting runs fillCanaryFields inside the website's tab.
     const [result] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      func: fillEmailFields,
+      func: fillCanaryFields,
       args: [canary],
     });
-    const filled = result.result;
-    status.textContent = filled > 0
-      ? `Filled ${filled} email field(s) with ${canary}`
-      : 'No email field found on this page.';
+    const [emails, phones] = result.result;
+    const parts = [];
+    if (emails > 0) parts.push(`${emails} email field(s) with ${canary.email}`);
+    if (phones > 0) parts.push(`${phones} phone field(s) with ${canary.phone}`);
+    status.textContent = parts.length > 0
+      ? `Filled ${parts.join(' and ')}`
+      : 'No email or phone field found on this page.';
     // Give the page's scripts a moment to (mis)behave, then refresh the alerts.
     setTimeout(show, 1500);
   } catch (error) {

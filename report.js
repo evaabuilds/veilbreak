@@ -7,15 +7,22 @@ async function loadEvidence() {
   const saved = await chrome.storage.session.get(['tab-' + tabId, 'canary-' + tabId, 'leaks-' + tabId]);
   return {
     site: saved['tab-' + tabId] ? saved['tab-' + tabId].page : 'unknown website',
-    canary: saved['canary-' + tabId] || '(none)',
+    canary: describeCanary(saved['canary-' + tabId]),
     leaks: saved['leaks-' + tabId] || [],
   };
+}
+
+// The canary as readable text. Older versions stored only the email string.
+function describeCanary(canary) {
+  if (!canary) return '(none)';
+  if (typeof canary === 'string') return canary;
+  return [canary.email, canary.phone].filter(Boolean).join(' and ');
 }
 
 function letterText(evidence, name, email) {
   const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   const lines = evidence.leaks
-    .map((l) => `  - ${l.host}: my test email address, ${l.method === 'plain text' ? 'in plain text' : 'disguised as ' + l.method}, in the request ${l.where}, at ${l.time}${l.blocked ? ' (attempt blocked by my browser)' : ''}`)
+    .map((l) => `  - ${l.host}: my test ${l.method}, in the request ${l.where}, at ${l.time}${l.blocked ? ' (attempt blocked by my browser)' : ''}`)
     .join('\n');
 
   return `To: The Grievance Officer / Data Protection Officer, ${evidence.site}
@@ -24,7 +31,7 @@ Subject: Request about the sharing of my personal data with third parties (Digit
 
 Dear Sir or Madam,
 
-I am a user of ${evidence.site}. On ${today}, I tested your sign-up form with a unique test email address (${evidence.canary}). My browser recorded that, while I was typing it and before I submitted the form, the address was sent from your website to these third parties:
+I am a user of ${evidence.site}. On ${today}, I tested your sign-up form with unique test details (${evidence.canary}). My browser recorded that, while I was typing them and before I submitted the form, they were sent from your website to these third parties:
 
 ${lines}
 
@@ -52,7 +59,7 @@ function escapeHtml(text) {
 async function main() {
   const evidence = await loadEvidence();
   document.getElementById('meta').textContent =
-    `Website: ${evidence.site} · Canary email: ${evidence.canary} · Report created: ${new Date().toLocaleString('en-IN')}`;
+    `Website: ${evidence.site} · Canary: ${evidence.canary} · Report created: ${new Date().toLocaleString('en-IN')}`;
 
   const rows = document.getElementById('rows');
   for (const l of evidence.leaks) {
