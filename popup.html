@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
-  popup.html = extension ka "chhota sa page".
-  Jab tum Chrome mein Veilbreak ke icon pe click karogi, ye page ek chhoti si khidki (popup) mein khulega.
-  Ye bilkul normal web page hai, jaise koi bhi website. Bas chhota hai.
+  popup.html: the small window that opens when you click the Veilbreak icon in the toolbar.
+  It is an ordinary web page, just a small one.
 -->
 <html lang="en">
 
@@ -10,17 +9,13 @@
   <meta charset="UTF-8">
   <title>Veilbreak</title>
   <style>
-    /* CSS = page ko sundar banane ke rules (rang, size, jagah) */
     body {
-      width: 260px;
-      /* popup kitna chauda ho */
+      width: 260px;          /* popup width */
       margin: 0;
       padding: 16px;
       font-family: system-ui, sans-serif;
-      background: #14121f;
-      /* gehra baingani-kala background */
+      background: #14121f;   /* dark purple */
       color: #f2effa;
-      /* safed-sa text */
       text-align: center;
     }
 
@@ -34,25 +29,23 @@
       font-size: 13px;
     }
 
-    /* Milestone 2: companies ki list */
+    /* List of companies that received requests */
     ul { list-style: none; padding: 0; margin: 8px 0 0; text-align: left; font-size: 13px; max-height: 300px; overflow-y: auto; }
     li { padding: 4px 6px; border-bottom: 1px solid #2a2640; }
-    li.third { color: #ffb86b; }   /* bahari (third-party) companies narangi rang mein */
+    li.third { color: #ffb86b; }   /* third-party companies in orange */
   </style>
 </head>
 
 <body>
   <div style="font-size: 36px;">🎭</div>
   <h1>Veilbreak</h1>
-
-  <!-- TODO (Eva): neeche wali line ka text badal ke apna message likho. Jaise: "Hello! Main Eva ka pehla extension hoon" -->
   <p>Hello cutiee</p>
 
-  <!-- Milestone 2: yahan popup.js likhega ki kitni requests gayi aur kis company ko -->
-  <p id="summary">Dekh raha hoon... 🕵️</p>
+  <!-- popup.js fills these in: how many requests went out, and to which companies -->
+  <p id="summary">Scanning...</p>
   <ul id="list"></ul>
 
-  <!-- popup ka dimaag (code) alag file mein. Sabse neeche, taaki pehle upar ka HTML ban jaaye. -->
+  <!-- Loaded last so the HTML above already exists when the script runs -->
   <script src="popup.js"></script>
 </body>
 

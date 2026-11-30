@@ -1,9 +1,9 @@
-// popup.js = popup ka "dimaag" 🧠
-// Popup khulte hi ye chalta hai: helper (background.js) ka save kiya hisaab padhta hai aur list dikhata hai.
-// (Chrome extensions mein HTML ke andar <script> code likhna mana hai, security ke liye. Isliye code alag file mein.)
+// popup.js: the logic behind the popup.
+// When the popup opens, it reads the statistics saved by background.js and shows them as a list.
+// (Manifest V3 does not allow inline <script> code in HTML, so the code lives in its own file.)
 
-// "shopkaro.in" aur "cdn.shopkaro.in" ek hi company ke hain. Isliye host ka "asli naam" (base domain) nikaalte hain.
-// "ads.adtrackerx.com" → "adtrackerx.com",  "img.shop.co.in" → "shop.co.in"
+// "shopkaro.in" and "cdn.shopkaro.in" belong to the same company, so we compare base domains.
+// "ads.adtrackerx.com" -> "adtrackerx.com",  "img.shop.co.in" -> "shop.co.in"
 function baseDomain(host) {
   const parts = host.split('.');
   const twoPartEndings = ['co.in', 'org.in', 'gov.in', 'ac.in', 'net.in', 'co.uk', 'com.au'];
@@ -18,36 +18,36 @@ async function show() {
   const summary = document.getElementById('summary');
   const list = document.getElementById('list');
 
-  // Abhi kaunsa tab khula hai? (active: true = jo dikh raha hai)
+  // The tab the user is currently looking at.
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const saved = await chrome.storage.session.get('tab-' + tab.id);
   const info = saved['tab-' + tab.id];
 
   if (!info) {
-    summary.textContent = 'Koi data nahi. Page reload karo (F5), phir icon dabao.';
+    summary.textContent = 'No data yet. Reload the page (F5), then open Veilbreak again.';
     return;
   }
 
-  // Hosts ko company (base domain) ke hisaab se jodo.
-  const myCompany = baseDomain(info.page);
+  // Group hosts by company (base domain).
+  const siteCompany = baseDomain(info.page);
   const companies = {};
   for (const host in info.hosts) {
     const company = baseDomain(host);
     companies[company] = (companies[company] || 0) + info.hosts[host];
   }
 
-  // Sabse zyada requests wali company upar.
+  // Companies with the most requests first.
   const sorted = Object.entries(companies).sort((a, b) => b[1] - a[1]);
-  const thirdParty = sorted.filter(([company]) => company !== myCompany);
+  const thirdParties = sorted.filter(([company]) => company !== siteCompany);
 
-  summary.textContent = `${info.page}: ${info.total} requests, ${thirdParty.length} bahari companies 🕵️`;
+  summary.textContent = `${info.page}: ${info.total} requests to ${thirdParties.length} third-party companies`;
 
   list.innerHTML = '';
   for (const [company, count] of sorted) {
     const li = document.createElement('li');
-    const isMine = company === myCompany;
-    li.textContent = `${isMine ? '🏠' : '👀'} ${company}: ${count}`;
-    if (!isMine) {
+    const isSite = company === siteCompany;
+    li.textContent = `${isSite ? '🏠' : '👀'} ${company}: ${count}`;
+    if (!isSite) {
       li.className = 'third';
     }
     list.appendChild(li);
