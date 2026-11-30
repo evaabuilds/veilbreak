@@ -33,6 +33,21 @@
     ul { list-style: none; padding: 0; margin: 8px 0 0; text-align: left; font-size: 13px; max-height: 300px; overflow-y: auto; }
     li { padding: 4px 6px; border-bottom: 1px solid #2a2640; }
     li.third { color: #ffb86b; }   /* third-party companies in orange */
+
+    /* Canary button */
+    button {
+      width: 100%;
+      margin: 6px 0;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      background: #f5c542;   /* canary yellow */
+      color: #14121f;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #ffd95e; }
+    #canaryStatus { font-size: 12px; word-break: break-all; }
   </style>
 </head>
 
@@ -40,6 +55,10 @@
   <div style="font-size: 36px;">🎭</div>
   <h1>Veilbreak</h1>
   <p>Hello cutiee</p>
+
+  <!-- Milestone 3: put a fake "canary" email into the page's form, so we can trace where it goes -->
+  <button id="canaryButton">🐤 Fill canary email</button>
+  <p id="canaryStatus"></p>
 
   <!-- popup.js fills these in: how many requests went out, and to which companies -->
   <p id="summary">Scanning...</p>

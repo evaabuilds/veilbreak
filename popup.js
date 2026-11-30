@@ -54,4 +54,61 @@ async function show() {
   }
 }
 
+// ---------------- Milestone 3: canary email ----------------
+
+// Makes a unique fake email such as "veil.k7x2m9@example.com".
+// example.com is reserved for testing, so no real person can ever receive mail at it.
+function makeCanaryEmail() {
+  const letters = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += letters[Math.floor(Math.random() * letters.length)];
+  }
+  return `veil.${code}@example.com`;
+}
+
+// This function is copied into the WEBSITE and runs there (not in the popup).
+// It finds email boxes in the page's forms and types the canary into them.
+function fillEmailFields(canary) {
+  const fields = document.querySelectorAll(
+    'input[type="email"], input[name*="mail" i], input[id*="mail" i], input[autocomplete="email"]'
+  );
+  for (const field of fields) {
+    field.focus();
+    field.value = canary;
+    // Tell the page "the user typed something", so its scripts react as they would to real typing.
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    field.blur();
+  }
+  return fields.length; // how many boxes we filled
+}
+
+async function fillCanary() {
+  const status = document.getElementById('canaryStatus');
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const canary = makeCanaryEmail();
+
+  // Remember which canary belongs to which tab, so background.js knows what to look for.
+  await chrome.storage.session.set({ ['canary-' + tab.id]: canary });
+
+  try {
+    // chrome.scripting runs fillEmailFields inside the website's tab.
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: fillEmailFields,
+      args: [canary],
+    });
+    const filled = result.result;
+    status.textContent = filled > 0
+      ? `Filled ${filled} email field(s) with ${canary}`
+      : 'No email field found on this page.';
+  } catch (error) {
+    // For example on chrome:// pages, where extensions are not allowed to run.
+    status.textContent = 'Cannot fill on this page: ' + error.message;
+  }
+}
+
+document.getElementById('canaryButton').addEventListener('click', fillCanary);
+
 show();
