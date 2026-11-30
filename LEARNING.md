@@ -113,3 +113,29 @@ On ShopKaro, Veilbreak caught the email leaking **before Sign up was pressed**, 
 
 ### 🏅 Badge
 **🔐 Hash Hunter**
+
+---
+
+## Milestone 4: Leak Blocker 🛑
+**Date:** 30 Nov 2026
+
+### What I built
+A **Block** button for every company that received my canary. One click adds a rule to Chrome: "requests from this website to this tracker are stopped". The rest of the website keeps working.
+On ShopKaro: before blocking, 3 of 3 tracker requests got out. After blocking, 0 got out, and the popup turned green: *"Veilbreak blocked all 3 attempts to send your email."*
+
+### Glossary
+| Term | Meaning |
+|---|---|
+| **declarativeNetRequest** | Chrome's rules engine. You give it rules, Chrome enforces them itself (like a guard with a list at the gate) |
+| **Dynamic rule** | A rule added while the extension runs. It stays even after the browser restarts |
+| **requestDomains** | Where the request is going (the tracker) |
+| **initiatorDomains** | Which website is sending it (so we only block it there) |
+| **ERR_BLOCKED_BY_CLIENT** | The error Chrome reports when a rule blocked a request |
+
+### Bug found and fixed
+- **Blocked leaks still showed as "leaked".** Veilbreak sees a request *before* the rules engine stops it.
+  Fix: listen for `ERR_BLOCKED_BY_CLIENT` and mark that attempt as "🛡️ stopped".
+  Lesson: *know the order in which things happen.*
+
+### 🏅 Badge
+**🛑 Leak Blocker**
