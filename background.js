@@ -46,8 +46,12 @@ function countRequest(details) {
     }
 
     // Agar is tab ka hisaab abhi tak nahi bana (jaise extension reload hone ke baad), toh bana lo.
+    // 🐛 Bug Hunt #1 (Eva ke screenshot se mila): pehle yahan `page: host` tha. Toh agar pehli request kisi ad company ki
+    // hoti, Veilbreak usi ko "website" samajh leta tha (googleads.g.doubleclick.net 😅).
+    // Fix: details.initiator = "request kisne bheji" (website ka address). Wahi asli page hai.
     if (!tabs[details.tabId]) {
-      tabs[details.tabId] = { page: host, total: 0, hosts: {} };
+      const page = details.initiator ? new URL(details.initiator).hostname : host;
+      tabs[details.tabId] = { page: page, total: 0, hosts: {} };
     }
 
     const info = tabs[details.tabId];
