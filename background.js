@@ -169,6 +169,14 @@ function countRequest(details) {
 
   // "main_frame" means a new page was opened or reloaded in this tab: start fresh.
   if (details.type === 'main_frame') {
+    // Bug Hunt #3: the canary and its leak alerts belong to ONE website. When the tab moves to a
+    // different website, forget them, or the new site would be blamed for the old site's leaks.
+    const previous = tabs[details.tabId];
+    if (previous && previous.page !== host) {
+      delete fingerprints[details.tabId];
+      delete leaks[details.tabId];
+      chrome.storage.session.remove(['canary-' + details.tabId, 'leaks-' + details.tabId]);
+    }
     tabs[details.tabId] = { page: host, total: 0, hosts: {} };
   }
 

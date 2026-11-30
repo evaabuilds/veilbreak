@@ -35,6 +35,15 @@ async function show() {
 
   summary.textContent = `${info.page}: ${info.total} requests to ${thirdParties.length} third-party companies`;
 
+  // Privacy Score: the whole picture in one grade.
+  const more = await chrome.storage.session.get(['leaks-' + tab.id, 'consent-' + tab.id]);
+  showScore(computeScore({
+    thirdParties: thirdParties.length,
+    trackers: thirdParties.filter(([company]) => KNOWN_TRACKERS.has(company)).length,
+    leaks: more['leaks-' + tab.id] || [],
+    consent: more['consent-' + tab.id],
+  }));
+
   list.innerHTML = '';
   for (const [company, count] of sorted) {
     const li = document.createElement('li');
@@ -45,6 +54,36 @@ async function show() {
     }
     list.appendChild(li);
   }
+}
+
+// ---------------- Privacy Score ----------------
+// Start at 100 and take points away for each privacy problem, then turn the number into a grade
+// (the same idea as the score in GateKeep).
+//   - each third-party company: -1 (up to -20)
+//   - each KNOWN tracker company: -3 (up to -30)
+//   - each company that received the canary and was not blocked: -40
+//   - a "Reject all" that was ignored: -20
+function computeScore({ thirdParties, trackers, leaks, consent }) {
+  const leakedCompanies = new Set(leaks.filter((l) => !l.blocked).map((l) => baseDomain(l.host))).size;
+  const consentLie = consent && consent.phase === 'after' && consent.trackers.length > 0;
+  const reasons = [];
+  let score = 100;
+  const take = (points, reason) => { if (points > 0) { score -= points; reasons.push(`-${points} ${reason}`); } };
+  take(Math.min(thirdParties, 20), `${thirdParties} third-party companies`);
+  take(Math.min(trackers * 3, 30), `${trackers} known trackers`);
+  take(leakedCompanies * 40, `your details leaked to ${leakedCompanies} company(ies)`);
+  take(consentLie ? 20 : 0, '"Reject all" was ignored');
+  score = Math.max(0, score);
+  const grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'F';
+  return { score, grade, reasons };
+}
+
+function showScore({ score, grade, reasons }) {
+  const box = document.getElementById('score');
+  box.className = 'score grade-' + grade;
+  box.querySelector('.grade').textContent = grade;
+  box.querySelector('.number').textContent = `${score}/100 privacy score`;
+  box.querySelector('.reasons').textContent = reasons.length ? reasons.join(' · ') : 'No problems found 🎉';
 }
 
 // ---------------- Milestone 3: leak alerts ----------------

@@ -10,7 +10,7 @@
   <title>Veilbreak</title>
   <style>
     body {
-      width: 260px;          /* popup width */
+      width: 300px;          /* popup width */
       margin: 0;
       padding: 16px;
       font-family: system-ui, sans-serif;
@@ -65,6 +65,14 @@
     .leak button { margin: 6px 0 2px; padding: 5px; font-size: 12px; }
     .leak button.block { background: #ff4d6d; color: white; }
     .leak button.unblock { background: #3ddc84; color: #10301e; }
+    /* Privacy Score */
+    .score { display: flex; align-items: center; gap: 10px; text-align: left; background: #1d1a2e; border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+    .score .grade { font-size: 34px; font-weight: 800; width: 40px; text-align: center; }
+    .score .number { font-weight: 600; }
+    .score .reasons { font-size: 11px; color: #b9b2d6; }
+    .grade-A .grade, .grade-B .grade { color: #3ddc84; }
+    .grade-C .grade { color: #f5c542; }
+    .grade-D .grade, .grade-F .grade { color: #ff4d6d; }
     .safe-box { background: #10301e; border: 1px solid #3ddc84; border-radius: 8px; padding: 8px; color: #b6f5cf; font-size: 12px; }
   </style>
 </head>
@@ -73,6 +81,12 @@
   <div style="font-size: 36px;">🎭</div>
   <h1>Veilbreak</h1>
   <p>Hello cutiee</p>
+
+  <!-- Privacy Score: one grade for this website -->
+  <div id="score" class="score">
+    <div class="grade">?</div>
+    <div><div class="number">Scanning...</div><div class="reasons"></div></div>
+  </div>
 
   <!-- Milestone 3: put a fake "canary" email into the page's form, so we can trace where it goes -->
   <button id="canaryButton">🐤 Fill canary email + phone</button>
