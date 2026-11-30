@@ -28,6 +28,8 @@ async function show() {
   const saved = await chrome.storage.session.get('tab-' + tab.id);
   const info = saved['tab-' + tab.id];
 
+  await showLeaks(tab.id);
+
   if (!info) {
     summary.textContent = 'No data yet. Reload the page (F5), then open Veilbreak again.';
     return;
@@ -57,6 +59,44 @@ async function show() {
     }
     list.appendChild(li);
   }
+}
+
+// ---------------- Milestone 3: leak alerts ----------------
+
+// Shows a red box listing every company that received the canary email (or a green box if none did).
+async function showLeaks(tabId) {
+  const box = document.getElementById('leaks');
+  const saved = await chrome.storage.session.get(['canary-' + tabId, 'leaks-' + tabId]);
+  const canary = saved['canary-' + tabId];
+  const found = saved['leaks-' + tabId] || [];
+
+  box.innerHTML = '';
+  if (!canary) {
+    return; // no canary planted on this page yet
+  }
+  if (found.length === 0) {
+    box.innerHTML = '<div class="safe-box">✅ No leak of your canary email seen yet.</div>';
+    return;
+  }
+
+  const panel = document.createElement('div');
+  panel.className = 'leak-box';
+  const title = document.createElement('h2');
+  const companyCount = new Set(found.map((l) => baseDomain(l.host))).size;
+  title.textContent = `⚠️ Your email leaked to ${companyCount} ${companyCount === 1 ? 'company' : 'companies'}`;
+  panel.appendChild(title);
+
+  for (const leak of found) {
+    const row = document.createElement('div');
+    row.className = 'leak';
+    // textContent (not innerHTML) so a website can never inject HTML into our popup.
+    const host = document.createElement('b');
+    host.textContent = leak.host;
+    row.appendChild(host);
+    row.append(` · ${leak.method} · in ${leak.where} · ${leak.time}`);
+    panel.appendChild(row);
+  }
+  box.appendChild(panel);
 }
 
 // ---------------- Milestone 3: canary email ----------------
@@ -108,6 +148,8 @@ async function fillCanary() {
     status.textContent = filled > 0
       ? `Filled ${filled} email field(s) with ${canary}`
       : 'No email field found on this page.';
+    // Give the page's scripts a moment to (mis)behave, then refresh the alerts.
+    setTimeout(show, 1500);
   } catch (error) {
     // For example on chrome:// pages, where extensions are not allowed to run.
     status.textContent = 'Cannot fill on this page: ' + error.message;

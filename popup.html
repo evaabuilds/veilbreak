@@ -48,6 +48,14 @@
     }
     button:hover { background: #ffd95e; }
     #canaryStatus { font-size: 12px; word-break: break-all; }
+
+    /* Leak alert box */
+    #leaks { text-align: left; }
+    .leak-box { background: #3a1020; border: 1px solid #ff4d6d; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+    .leak-box h2 { color: #ff4d6d; font-size: 14px; margin: 0 0 6px; }
+    .leak { font-size: 12px; padding: 3px 0; border-top: 1px solid #5a2030; }
+    .leak b { color: #ffd1d9; }
+    .safe-box { background: #10301e; border: 1px solid #3ddc84; border-radius: 8px; padding: 8px; color: #b6f5cf; font-size: 12px; }
   </style>
 </head>
 
@@ -59,6 +67,9 @@
   <!-- Milestone 3: put a fake "canary" email into the page's form, so we can trace where it goes -->
   <button id="canaryButton">🐤 Fill canary email</button>
   <p id="canaryStatus"></p>
+
+  <!-- Milestone 3: red alert when the canary email is found leaving the page -->
+  <div id="leaks"></div>
 
   <!-- popup.js fills these in: how many requests went out, and to which companies -->
   <p id="summary">Scanning...</p>

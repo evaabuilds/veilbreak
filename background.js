@@ -6,22 +6,73 @@
 // Shape: { 123: { page: "shopkaro.in", total: 87, hosts: { "adtrackerx.com": 5, ... } } }
 const tabs = {};
 
-// Chrome puts the service worker to sleep after ~30 seconds of inactivity, which wipes `tabs`.
-// When it wakes up, restore the saved statistics from session storage before counting anything.
-const ready = chrome.storage.session.get(null).then((saved) => {
+// Milestone 3: the canary detector lives in its own file.
+importScripts('leaks.js');
+
+// Per-tab canary fingerprints (the email in all its disguises), and the leaks found so far.
+// fingerprints: { 123: [ { method: 'SHA-256 hash', value: '9164bf...' }, ... ] }
+// leaks:        { 123: [ { host: 'adtrackerx.com', method: 'SHA-256 hash', where: 'URL', time: '10:42:07' } ] }
+const fingerprints = {};
+const leaks = {};
+
+// Chrome puts the service worker to sleep after ~30 seconds of inactivity, which wipes these objects.
+// When it wakes up, restore everything from session storage before handling any request.
+const ready = chrome.storage.session.get(null).then(async (saved) => {
   for (const key in saved) {
     if (key.startsWith('tab-')) {
       tabs[key.slice(4)] = saved[key]; // "tab-123" -> tabs[123]
+    } else if (key.startsWith('leaks-')) {
+      leaks[key.slice(6)] = saved[key];
+    } else if (key.startsWith('canary-')) {
+      fingerprints[key.slice(7)] = await buildFingerprints(saved[key]);
+    }
+  }
+});
+
+// When the popup saves a new canary for a tab, prepare its fingerprints right away.
+chrome.storage.onChanged.addListener(async (changes, area) => {
+  if (area !== 'session') {
+    return;
+  }
+  for (const key in changes) {
+    if (key.startsWith('canary-') && changes[key].newValue) {
+      fingerprints[key.slice(7)] = await buildFingerprints(changes[key].newValue);
     }
   }
 });
 
 // onBeforeRequest fires just before any request leaves the browser.
-// We wait for `ready` first so that counts survive the service worker restarting.
+// 'requestBody' asks Chrome to also give us what is inside the request (for POST requests).
 chrome.webRequest.onBeforeRequest.addListener(
-  (details) => { ready.then(() => countRequest(details)); },
-  { urls: ['<all_urls>'] } // listen on every website
+  (details) => {
+    ready.then(() => {
+      countRequest(details);
+      checkForLeak(details);
+    });
+  },
+  { urls: ['<all_urls>'] }, // listen on every website
+  ['requestBody']
 );
+
+// Checks one request for the tab's canary email and records a leak if it is found.
+function checkForLeak(details) {
+  const fps = fingerprints[details.tabId];
+  if (!fps || details.tabId < 0 || !details.url.startsWith('http')) {
+    return; // no canary planted in this tab yet
+  }
+  const found = findCanary(details, fps);
+  if (!found) {
+    return;
+  }
+  const host = new URL(details.url).hostname;
+  const list = leaks[details.tabId] || [];
+  // Record each (company, disguise) pair only once.
+  if (!list.some((l) => l.host === host && l.method === found.method)) {
+    list.push({ host, method: found.method, where: found.where, time: new Date().toLocaleTimeString() });
+    leaks[details.tabId] = list;
+    chrome.storage.session.set({ ['leaks-' + details.tabId]: list });
+  }
+}
 
 // Records one request in the statistics of the tab that made it.
 function countRequest(details) {
@@ -65,5 +116,7 @@ function countRequest(details) {
 // When a tab is closed, forget its statistics.
 chrome.tabs.onRemoved.addListener((tabId) => {
   delete tabs[tabId];
-  chrome.storage.session.remove('tab-' + tabId);
+  delete fingerprints[tabId];
+  delete leaks[tabId];
+  chrome.storage.session.remove(['tab-' + tabId, 'canary-' + tabId, 'leaks-' + tabId]);
 });
