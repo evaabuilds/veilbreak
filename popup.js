@@ -132,6 +132,15 @@ async function showLeaks(tabId, site) {
     }
     panel.appendChild(row);
   }
+
+  // Milestone 5: open the evidence report + request letter in a new tab.
+  const reportButton = document.createElement('button');
+  reportButton.textContent = '📄 Evidence report & request letter';
+  reportButton.addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('report.html?tab=' + tabId) });
+  });
+  panel.appendChild(reportButton);
+
   box.appendChild(panel);
 }
 

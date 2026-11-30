@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  report.html: the evidence report and request-letter page (Milestone 5).
+  The popup opens it in a new tab as report.html?tab=<tab id>.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Veilbreak: Evidence report</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #14121f; color: #f2effa; margin: 0; padding: 32px; }
+    main { max-width: 760px; margin: auto; }
+    h1 { margin: 0; } h1 span { font-size: 32px; }
+    h2 { margin-top: 32px; color: #f5c542; }
+    .muted { color: #b9b2d6; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #2a2640; }
+    th { color: #b9b2d6; font-weight: 600; }
+    .leaked { color: #ff4d6d; } .stopped { color: #3ddc84; }
+    textarea { width: 100%; height: 420px; box-sizing: border-box; background: #1d1a2e; color: #f2effa;
+      border: 1px solid #3a3555; border-radius: 8px; padding: 12px; font: 14px/1.5 system-ui, sans-serif; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; margin: 4px 0 12px; border-radius: 6px;
+      border: 1px solid #3a3555; background: #1d1a2e; color: #f2effa; }
+    button { padding: 10px 16px; margin: 8px 8px 0 0; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;
+      background: #f5c542; color: #14121f; }
+    .note { background: #2a2410; border: 1px solid #f5c542; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #f3e3b0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1><span>🎭</span> Veilbreak evidence report</h1>
+  <p class="muted" id="meta">Loading...</p>
+
+  <h2>1. What Veilbreak saw</h2>
+  <table>
+    <thead><tr><th>Sent to</th><th>Disguise</th><th>Where in the request</th><th>Time</th><th>Status</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <h2>2. Ask the website for answers</h2>
+  <p class="muted">Fill in your details, then copy the letter or download it and send it to the website's
+    Grievance Officer or Data Protection Officer (look for "Privacy Policy" or "Grievance" on the website).</p>
+  <label>Your name <input id="name" placeholder="Your full name"></label>
+  <label>Your real email (the website knows you by this one) <input id="email" placeholder="you@example.com"></label>
+  <textarea id="letter"></textarea>
+  <div>
+    <button id="copy">📋 Copy letter</button>
+    <button id="download">⬇️ Download report (.html)</button>
+  </div>
+  <p id="copied" class="muted"></p>
+
+  <p class="note">⚖️ <b>Please read:</b> this letter is a template, not legal advice. India's Digital Personal Data Protection
+    Act, 2023 and the DPDP Rules, 2025 come into force in phases (the Rules give organisations about 18 months from
+    November 2025), so some rights may not be enforceable yet. Check the current status before relying on them.
+    Veilbreak never sends anything itself: you decide whether to send this letter.</p>
+</main>
+<script src="report.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Veilbreak",
-    "version": "0.0.5",
+    "version": "0.0.6",
     "description": "See where your data really goes.",
     "action": {
         "default_popup": "popup.html"
