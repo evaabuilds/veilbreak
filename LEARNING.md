@@ -34,3 +34,11 @@ Ek chhota browser extension jo Chrome ke toolbar pe icon dikhata hai, aur click 
 
 ### 🏅 Badge
 **🧩 Extension Maker** - pehla browser extension khud load kiya!
+
+### 🧠 Quiz ke sahi jawab (revision ke liye)
+1. Sabse pehle **manifest.json** padhi jaati hai, extension ka **ID card**. (popup.html baad mein, jab icon dabao.)
+2. manifest badla → `chrome://extensions` → Veilbreak card pe **🔄 reload**.
+3. Haan, Edge mein chalega, kyunki Edge bhi **Chromium** engine pe bana hai.
+
+### 🧪 Experiment
+Popup ka message "Hello World!" se "Hello cutiee" kiya, save kiya, icon dabaya → turant badal gaya (bina reload). ✅
