@@ -7,7 +7,12 @@
 const tabs = {};
 
 // Milestone 3: the canary detector lives in its own file.
-importScripts('leaks.js');
+// Milestone 6: domains.js has baseDomain() and the list of known trackers.
+importScripts('leaks.js', 'domains.js');
+
+// Milestone 6: "Reject all" checks, per tab.
+// { 123: { site: '127.0.0.1', phase: 'clicked' | 'after', clickedAt: '10:42:07', trackers: ['tracker.localhost'] } }
+const consent = {};
 
 // Per-tab canary fingerprints (the email in all its disguises), and the leaks found so far.
 // fingerprints: { 123: [ { method: 'SHA-256 hash', value: '9164bf...' }, ... ] }
@@ -25,6 +30,8 @@ const ready = chrome.storage.session.get(null).then(async (saved) => {
       leaks[key.slice(6)] = saved[key];
     } else if (key.startsWith('canary-')) {
       fingerprints[key.slice(7)] = await buildFingerprints(saved[key]);
+    } else if (key.startsWith('consent-')) {
+      consent[key.slice(8)] = saved[key];
     }
   }
 });
@@ -42,6 +49,14 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
       chrome.storage.session.remove('leaks-' + tabId);
       fingerprints[tabId] = await buildFingerprints(changes[key].newValue);
     }
+    // The popup starts a "Reject all" check by saving consent-<tab> with phase 'clicked'.
+    if (key.startsWith('consent-')) {
+      if (changes[key].newValue) {
+        consent[key.slice(8)] = changes[key].newValue;
+      } else {
+        delete consent[key.slice(8)];
+      }
+    }
   }
 });
 
@@ -52,11 +67,40 @@ chrome.webRequest.onBeforeRequest.addListener(
     ready.then(() => {
       countRequest(details);
       checkForLeak(details);
+      checkConsent(details);
     });
   },
   { urls: ['<all_urls>'] }, // listen on every website
   ['requestBody']
 );
+
+// Milestone 6: after the user clicked "Reject all", the page is reloaded.
+// Every known tracker that still loads on that reloaded page is evidence the website ignored the choice.
+function checkConsent(details) {
+  const check = consent[details.tabId];
+  if (!check || details.tabId < 0 || !details.url.startsWith('http')) {
+    return;
+  }
+  const host = new URL(details.url).hostname;
+
+  if (details.type === 'main_frame') {
+    if (check.phase === 'clicked' && host === check.site) {
+      check.phase = 'after'; // this is the reload after clicking: start watching
+      check.trackers = [];
+    } else if (host !== check.site) {
+      delete consent[details.tabId]; // the user went to another website: the check is over
+      chrome.storage.session.remove('consent-' + details.tabId);
+      return;
+    }
+  }
+
+  if (check.phase === 'after' && isKnownTracker(host) && !check.trackers.includes(host)) {
+    check.trackers.push(host);
+    chrome.storage.session.set({ ['consent-' + details.tabId]: check });
+  } else if (details.type === 'main_frame') {
+    chrome.storage.session.set({ ['consent-' + details.tabId]: check });
+  }
+}
 
 // Checks one request for the tab's canary email and records a leak if it is found.
 function checkForLeak(details) {
@@ -151,5 +195,6 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   delete tabs[tabId];
   delete fingerprints[tabId];
   delete leaks[tabId];
-  chrome.storage.session.remove(['tab-' + tabId, 'canary-' + tabId, 'leaks-' + tabId]);
+  delete consent[tabId];
+  chrome.storage.session.remove(['tab-' + tabId, 'canary-' + tabId, 'leaks-' + tabId, 'consent-' + tabId]);
 });

@@ -29,6 +29,27 @@
     </form>
   </div>
 
+  <!-- Milestone 6: a cookie banner. Open shop.html for a LYING banner, shop.html?honest=1 for an honest one. -->
+  <div id="banner" style="display:none; position:fixed; bottom:0; left:0; right:0; background:#222; color:#fff; padding:16px; text-align:center;">
+    🍪 We use cookies for ads and analytics.
+    <button id="accept" style="width:auto; margin:0 8px; background:#3ddc84; color:#000;">Accept all</button>
+    <button id="reject" style="width:auto; margin:0 8px; background:#888;">Reject all</button>
+  </div>
+  <script>
+    const honest = new URLSearchParams(location.search).has('honest');
+    const choice = localStorage.getItem('cookie-choice'); // 'accepted', 'rejected' or null
+    const banner = document.getElementById('banner');
+    if (!choice) banner.style.display = 'block';
+    document.getElementById('accept').onclick = () => { localStorage.setItem('cookie-choice', 'accepted'); banner.style.display = 'none'; };
+    document.getElementById('reject').onclick = () => { localStorage.setItem('cookie-choice', 'rejected'); banner.style.display = 'none'; };
+
+    // The ad tracker. An honest site only loads it after "Accept all".
+    // The lying site loads it no matter what you clicked.
+    if (!honest || choice === 'accepted') {
+      fetch('http://tracker.localhost:8899/pixel?page=shop', { mode: 'no-cors' });
+    }
+  </script>
+
   <script>
     // ---- The "tracker" (this is the bad part we want Veilbreak to catch) ----
     // It lives on a different host (localhost instead of 127.0.0.1), so to the browser it is a third party.

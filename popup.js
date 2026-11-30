@@ -2,22 +2,7 @@
 // When the popup opens, it reads the statistics saved by background.js and shows them as a list.
 // (Manifest V3 does not allow inline <script> code in HTML, so the code lives in its own file.)
 
-// "shopkaro.in" and "cdn.shopkaro.in" belong to the same company, so we compare base domains.
-// "ads.adtrackerx.com" -> "adtrackerx.com",  "img.shop.co.in" -> "shop.co.in"
-function baseDomain(host) {
-  // Bug Hunt #2: an IP address such as "127.0.0.1" has no company part. Cutting it gave "0.1".
-  // IP addresses and single names like "localhost" are returned unchanged.
-  if (/^[\d.]+$/.test(host) || host.includes(':') || !host.includes('.')) {
-    return host;
-  }
-  const parts = host.split('.');
-  const twoPartEndings = ['co.in', 'org.in', 'gov.in', 'ac.in', 'net.in', 'co.uk', 'com.au'];
-  const lastTwo = parts.slice(-2).join('.');
-  if (twoPartEndings.includes(lastTwo) && parts.length >= 3) {
-    return parts.slice(-3).join('.');
-  }
-  return lastTwo;
-}
+// baseDomain() and the known-trackers list live in domains.js (shared with background.js).
 
 async function show() {
   const summary = document.getElementById('summary');
@@ -29,6 +14,7 @@ async function show() {
   const info = saved['tab-' + tab.id];
 
   await showLeaks(tab.id, info ? info.page : null);
+  await showConsent(tab.id);
 
   if (!info) {
     summary.textContent = 'No data yet. Reload the page (F5), then open Veilbreak again.';
@@ -246,5 +232,90 @@ async function fillCanary() {
 }
 
 document.getElementById('canaryButton').addEventListener('click', fillCanary);
+
+// ---------------- Milestone 6: Consent Lie Detector ----------------
+
+// Runs inside the WEBSITE: finds the cookie banner's "Reject" button and clicks it.
+// Returns the button's text, or null if no such button was found.
+function clickRejectButton() {
+  const words = /reject all|reject|decline|deny|refuse|only necessary|necessary only|essential only|disagree|do not accept/i;
+  const candidates = document.querySelectorAll('button, a, [role="button"], input[type="button"], input[type="submit"]');
+  for (const el of candidates) {
+    const label = (el.innerText || el.value || '').trim();
+    if (label && label.length < 40 && words.test(label)) {
+      el.click();
+      return label;
+    }
+  }
+  return null;
+}
+
+async function checkRejectAll() {
+  const box = document.getElementById('consent');
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  let label;
+  try {
+    // allFrames: many real cookie banners live inside an iframe, so search every frame of the page.
+    const results = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: clickRejectButton });
+    const hit = results.find((r) => r.result);
+    label = hit ? hit.result : null;
+  } catch (error) {
+    box.innerHTML = '';
+    box.textContent = 'Cannot run on this page: ' + error.message;
+    return;
+  }
+  if (!label) {
+    box.innerHTML = '<div class="wait-box">No "Reject" button found. Open the cookie banner first, then try again.</div>';
+    return;
+  }
+
+  // Tell background.js to watch the next page load, then reload the page.
+  // After a real "Reject all", the reloaded page must not load any trackers.
+  await chrome.storage.session.set({
+    ['consent-' + tab.id]: {
+      site: new URL(tab.url).hostname,
+      phase: 'clicked',
+      clicked: label,
+      clickedAt: new Date().toLocaleTimeString(),
+      trackers: [],
+    },
+  });
+  setTimeout(() => chrome.tabs.reload(tab.id), 500);
+  setTimeout(show, 4000);
+  box.innerHTML = '<div class="wait-box">Clicked. Reloading the page and watching for trackers...</div>';
+}
+
+// Shows the result of the "Reject all" check.
+async function showConsent(tabId) {
+  const box = document.getElementById('consent');
+  const saved = await chrome.storage.session.get('consent-' + tabId);
+  const check = saved['consent-' + tabId];
+  box.innerHTML = '';
+  if (!check) {
+    return;
+  }
+  const panel = document.createElement('div');
+  const title = document.createElement('h2');
+  if (check.phase === 'clicked') {
+    panel.className = 'wait-box';
+    title.textContent = 'Waiting for the page to reload...';
+  } else if (check.trackers.length === 0) {
+    panel.className = 'safe-box';
+    title.textContent = `✅ "${check.clicked}" respected: no known trackers loaded after it`;
+  } else {
+    panel.className = 'leak-box';
+    title.textContent = `🤥 Consent lie: ${check.trackers.length} known tracker(s) still loaded after you clicked "${check.clicked}"`;
+  }
+  panel.appendChild(title);
+  for (const host of check.trackers) {
+    const row = document.createElement('div');
+    row.className = 'leak';
+    row.textContent = `👀 ${host}`;
+    panel.appendChild(row);
+  }
+  box.appendChild(panel);
+}
+
+document.getElementById('consentButton').addEventListener('click', checkRejectAll);
 
 show();

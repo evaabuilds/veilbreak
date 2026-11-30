@@ -48,6 +48,11 @@
     }
     button:hover { background: #ffd95e; }
     #canaryStatus { font-size: 12px; word-break: break-all; }
+    button.cookie { background: #c08a5a; color: #14121f; }
+    button.cookie:hover { background: #d9a273; }
+    #consent { text-align: left; font-size: 12px; }
+    .wait-box { background: #2a2640; border-radius: 8px; padding: 8px; margin: 8px 0; color: #b9b2d6; }
+    .wait-box h2 { font-size: 13px; margin: 0; color: #b9b2d6; }
 
     /* Leak alert box */
     #leaks { text-align: left; }
@@ -76,11 +81,16 @@
   <!-- Milestone 3: red alert when the canary email is found leaving the page -->
   <div id="leaks"></div>
 
+  <!-- Milestone 6: does "Reject all" on the cookie banner really stop the trackers? -->
+  <button id="consentButton" class="cookie">🍪 Check "Reject all"</button>
+  <div id="consent"></div>
+
   <!-- popup.js fills these in: how many requests went out, and to which companies -->
   <p id="summary">Scanning...</p>
   <ul id="list"></ul>
 
   <!-- Loaded last so the HTML above already exists when the script runs -->
+  <script src="domains.js"></script>
   <script src="popup.js"></script>
 </body>
 
