@@ -244,8 +244,15 @@ function fillCanaryFields(canary) {
     { value: canary.phone, selector: 'input[type="tel"], input[name*="phone" i], input[id*="phone" i], input[name*="mobile" i], input[id*="mobile" i], input[autocomplete="tel"]' },
   ];
   const counts = [];
+  // Bug Hunt #4 (found on a real shopping site): a search box with id "search-mobile" (mobile = phone-sized
+  // layout) matched our phone selector. The phone number went into the search box, the site put the search
+  // in its URL, and trackers that copy the URL looked like "phone leaks". Skip search boxes and hidden fields.
+  const isRealField = (el) => {
+    const label = `${el.type} ${el.name} ${el.id} ${el.placeholder}`.toLowerCase();
+    return el.type !== 'hidden' && el.type !== 'search' && !label.includes('search') && el.offsetParent !== null;
+  };
   for (const group of groups) {
-    const fields = document.querySelectorAll(group.selector);
+    const fields = [...document.querySelectorAll(group.selector)].filter(isRealField);
     for (const field of fields) {
       field.focus();
       field.value = group.value;
