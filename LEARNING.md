@@ -80,3 +80,36 @@ info.hosts[host] = (info.hosts[host] || 0) + 1;
 
 ### 🏅 Badge
 **🕵️ Network Detective**
+
+---
+
+## Milestone 3: Canary Tracing 🐤
+**Date:** 30 Nov 2026
+
+### What I built
+- A **"Fill canary email"** button that types a unique fake email (`veil.xxxxxx@example.com`) into the page's form.
+- **leaks.js**, a detector that searches every request's URL and body for that email in all its disguises.
+- A red **leak alert** in the popup: which company, which disguise, where, and when.
+- **ShopKaro**, a fake leaky shop (`demo/shop.html`) for safe testing. Run `python demo/serve.py`, open `http://127.0.0.1:8899/shop.html`.
+
+On ShopKaro, Veilbreak caught the email leaking **before Sign up was pressed**, three times: SHA-256 in a URL, Base64 in a URL, and plain text in a POST body.
+
+### Glossary
+| Term | Meaning |
+|---|---|
+| **Canary** | A unique fake value you plant so you can see where it ends up (like the canary miners took into coal mines) |
+| **Encoding** | A disguise that can be reversed, e.g. Base64: `eva@gmail.com` ↔ `ZXZhQGdtYWlsLmNvbQ==` |
+| **Hash** | A one-way fingerprint, e.g. SHA-256. Same input → same hash, but you cannot get the input back |
+| **Hash matching** | Trackers send the hash; a company that already has your email hashes it too and matches you |
+| **Request body** | The data carried inside a request (mostly POST requests), not visible in the URL |
+| **example.com** | A domain reserved for testing, so a canary there can never reach a real person |
+| **chrome.scripting** | Lets an extension run a small function inside a website (we use it to fill the form) |
+| **textContent vs innerHTML** | `textContent` shows text safely; `innerHTML` would run any HTML a website sneaks in |
+
+### Bugs found and fixed
+1. **`Cannot read properties of undefined (reading 'executeScript')`**: the new `scripting` permission was not loaded yet. Fix: Update the extension.
+   Lesson: *"undefined" means the thing you are using does not exist. Check the right version is loaded.*
+2. **Bug Hunt #2: "0.1" shown as a company.** `baseDomain("127.0.0.1")` cut an IP address like a domain. Fix: return IP addresses and `localhost` unchanged.
+
+### 🏅 Badge
+**🔐 Hash Hunter**
