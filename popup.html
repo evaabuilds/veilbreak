@@ -33,6 +33,11 @@
       color: #b9b2d6;
       font-size: 13px;
     }
+
+    /* Milestone 2: companies ki list */
+    ul { list-style: none; padding: 0; margin: 8px 0 0; text-align: left; font-size: 13px; max-height: 300px; overflow-y: auto; }
+    li { padding: 4px 6px; border-bottom: 1px solid #2a2640; }
+    li.third { color: #ffb86b; }   /* bahari (third-party) companies narangi rang mein */
   </style>
 </head>
 
@@ -42,6 +47,13 @@
 
   <!-- TODO (Eva): neeche wali line ka text badal ke apna message likho. Jaise: "Hello! Main Eva ka pehla extension hoon" -->
   <p>Hello cutiee</p>
+
+  <!-- Milestone 2: yahan popup.js likhega ki kitni requests gayi aur kis company ko -->
+  <p id="summary">Dekh raha hoon... 🕵️</p>
+  <ul id="list"></ul>
+
+  <!-- popup ka dimaag (code) alag file mein. Sabse neeche, taaki pehle upar ka HTML ban jaaye. -->
+  <script src="popup.js"></script>
 </body>
 
 </html>

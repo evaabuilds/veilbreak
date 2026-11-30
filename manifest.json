@@ -1,9 +1,19 @@
 {
     "manifest_version": 3,
     "name": "Veilbreak",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "description": "See where your data really goes.",
     "action": {
         "default_popup": "popup.html"
+    },
+    "permissions": [
+        "webRequest",
+        "storage"
+    ],
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "background": {
+        "service_worker": "background.js"
     }
 }
