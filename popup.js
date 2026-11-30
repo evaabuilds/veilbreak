@@ -5,6 +5,11 @@
 // "shopkaro.in" and "cdn.shopkaro.in" belong to the same company, so we compare base domains.
 // "ads.adtrackerx.com" -> "adtrackerx.com",  "img.shop.co.in" -> "shop.co.in"
 function baseDomain(host) {
+  // Bug Hunt #2: an IP address such as "127.0.0.1" has no company part. Cutting it gave "0.1".
+  // IP addresses and single names like "localhost" are returned unchanged.
+  if (/^[\d.]+$/.test(host) || host.includes(':') || !host.includes('.')) {
+    return host;
+  }
   const parts = host.split('.');
   const twoPartEndings = ['co.in', 'org.in', 'gov.in', 'ac.in', 'net.in', 'co.uk', 'com.au'];
   const lastTwo = parts.slice(-2).join('.');
