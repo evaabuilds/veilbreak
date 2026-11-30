@@ -1,10 +1,20 @@
 {
     "manifest_version": 3,
     "name": "Veilbreak",
-    "version": "0.0.9",
-    "description": "See where your data really goes.",
+    "version": "0.1.0",
+    "description": "See where your data really goes: trace leaks with canary data, block them, catch fake cookie banners, map hidden APIs.",
+    "icons": {
+        "16": "icons/icon16.png",
+        "32": "icons/icon32.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    },
     "action": {
-        "default_popup": "popup.html"
+        "default_popup": "popup.html",
+        "default_icon": {
+            "16": "icons/icon16.png",
+            "32": "icons/icon32.png"
+        }
     },
     "permissions": [
         "webRequest",
@@ -17,5 +27,6 @@
     ],
     "background": {
         "service_worker": "background.js"
-    }
+    },
+    "devtools_page": "devtools.html"
 }

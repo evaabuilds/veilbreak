@@ -1,0 +1,13 @@
+{
+  "name": "veilbreak",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser extension that proves where your personal data really goes.",
+  "scripts": {
+    "demo": "python demo/serve.py",
+    "test": "node tests/canary.test.mjs && node tests/block.test.mjs && node tests/consent.test.mjs && node tests/report.test.mjs && node tests/panel.test.mjs"
+  },
+  "devDependencies": {
+    "puppeteer": "^25.19.0"
+  }
+}

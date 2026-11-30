@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!--
+  panel.html: the Shadow API Map, shown as a "Veilbreak" tab inside DevTools (press F12).
+  It records the website's API calls, groups them into endpoints, and flags privacy and security problems.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Veilbreak: Shadow API Map</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #14121f; color: #f2effa; margin: 0; padding: 16px; font-size: 13px; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .muted { color: #b9b2d6; }
+    .bar { margin: 10px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button { padding: 6px 12px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; background: #f5c542; color: #14121f; }
+    button.secondary { background: #2a2640; color: #f2effa; }
+    .counts span { margin-right: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #2a2640; vertical-align: top; }
+    th { color: #b9b2d6; font-weight: 600; }
+    .method { font-weight: 700; font-family: monospace; }
+    .path { font-family: monospace; word-break: break-all; }
+    .tag { display: inline-block; border-radius: 4px; padding: 1px 6px; margin: 1px 4px 1px 0; font-size: 11px; }
+    .high { background: #5a1526; color: #ffb3c1; }
+    .medium { background: #4a3a10; color: #ffe08a; }
+    .low { background: #1f2e4a; color: #b3cdff; }
+    .ok { color: #3ddc84; }
+  </style>
+</head>
+<body>
+  <h1>🎭 Veilbreak · Shadow API Map</h1>
+  <div class="muted" id="page">Waiting for the page...</div>
+  <div class="bar">
+    <button id="reload">⟳ Reload page and record</button>
+    <button id="export" class="secondary">⬇️ Export OpenAPI (.json)</button>
+    <button id="clear" class="secondary">Clear</button>
+    <span class="counts" id="counts"></span>
+  </div>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Seen</th><th>Status</th><th>Findings</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="5" class="muted">No API calls recorded yet. Press "Reload page and record".</td></tr></tbody>
+  </table>
+  <script src="apimap.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

@@ -51,6 +51,13 @@
     }
   </script>
 
+  <script>
+    // Shadow API Map demo: the shop's own API calls. One returns far more personal data than the page shows,
+    // and one puts a secret token in the URL. Open DevTools (F12) > Veilbreak tab to see them flagged.
+    fetch('/api/users/1042');
+    fetch('/api/orders?token=demo-secret-123');
+  </script>
+
   <script src="md5.js"></script>
   <script>
     // ---- The "tracker" (this is the bad part we want Veilbreak to catch) ----
