@@ -36,7 +36,11 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   }
   for (const key in changes) {
     if (key.startsWith('canary-') && changes[key].newValue) {
-      fingerprints[key.slice(7)] = await buildFingerprints(changes[key].newValue);
+      const tabId = key.slice(7);
+      // A new canary means a fresh test: forget the old leak alerts for this tab.
+      leaks[tabId] = [];
+      chrome.storage.session.remove('leaks-' + tabId);
+      fingerprints[tabId] = await buildFingerprints(changes[key].newValue);
     }
   }
 });
@@ -68,11 +72,40 @@ function checkForLeak(details) {
   const list = leaks[details.tabId] || [];
   // Record each (company, disguise) pair only once.
   if (!list.some((l) => l.host === host && l.method === found.method)) {
-    list.push({ host, method: found.method, where: found.where, time: new Date().toLocaleTimeString() });
+    list.push({ host, method: found.method, where: found.where, time: new Date().toLocaleTimeString(), blocked: false });
     leaks[details.tabId] = list;
     chrome.storage.session.set({ ['leaks-' + details.tabId]: list });
   }
+  // Remember this request: if Chrome's rules engine blocks it, we will hear about it below.
+  pendingLeaks[details.requestId] = { tabId: details.tabId, host, method: found.method };
 }
+
+// Milestone 4: we see a request BEFORE Chrome's block rules stop it. So a request that matches the canary
+// may still have been stopped. When Chrome blocks a request it reports the error ERR_BLOCKED_BY_CLIENT,
+// and we mark that leak attempt as "blocked" instead of "leaked".
+const pendingLeaks = {};
+
+chrome.webRequest.onErrorOccurred.addListener(
+  (details) => {
+    const pending = pendingLeaks[details.requestId];
+    delete pendingLeaks[details.requestId];
+    if (!pending || !details.error.includes('BLOCKED_BY_CLIENT')) {
+      return;
+    }
+    const entry = (leaks[pending.tabId] || []).find((l) => l.host === pending.host && l.method === pending.method);
+    if (entry) {
+      entry.blocked = true;
+      chrome.storage.session.set({ ['leaks-' + pending.tabId]: leaks[pending.tabId] });
+    }
+  },
+  { urls: ['<all_urls>'] }
+);
+
+// A request that finished normally really did leave the browser: forget it.
+chrome.webRequest.onCompleted.addListener(
+  (details) => { delete pendingLeaks[details.requestId]; },
+  { urls: ['<all_urls>'] }
+);
 
 // Records one request in the statistics of the tab that made it.
 function countRequest(details) {

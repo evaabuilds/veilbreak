@@ -28,7 +28,7 @@ async function show() {
   const saved = await chrome.storage.session.get('tab-' + tab.id);
   const info = saved['tab-' + tab.id];
 
-  await showLeaks(tab.id);
+  await showLeaks(tab.id, info ? info.page : null);
 
   if (!info) {
     summary.textContent = 'No data yet. Reload the page (F5), then open Veilbreak again.';
@@ -64,7 +64,8 @@ async function show() {
 // ---------------- Milestone 3: leak alerts ----------------
 
 // Shows a red box listing every company that received the canary email (or a green box if none did).
-async function showLeaks(tabId) {
+// site = the website open in this tab, used for the Block buttons.
+async function showLeaks(tabId, site) {
   const box = document.getElementById('leaks');
   const saved = await chrome.storage.session.get(['canary-' + tabId, 'leaks-' + tabId]);
   const canary = saved['canary-' + tabId];
@@ -80,23 +81,102 @@ async function showLeaks(tabId) {
   }
 
   const panel = document.createElement('div');
-  panel.className = 'leak-box';
   const title = document.createElement('h2');
-  const companyCount = new Set(found.map((l) => baseDomain(l.host))).size;
-  title.textContent = `⚠️ Your email leaked to ${companyCount} ${companyCount === 1 ? 'company' : 'companies'}`;
+  const leaked = found.filter((l) => !l.blocked);
+  if (leaked.length === 0) {
+    // Every attempt was stopped by our block rules.
+    panel.className = 'safe-box';
+    title.textContent = `🛡️ Veilbreak blocked all ${found.length} attempts to send your email`;
+  } else {
+    panel.className = 'leak-box';
+    const companyCount = new Set(leaked.map((l) => baseDomain(l.host))).size;
+    title.textContent = `⚠️ Your email leaked to ${companyCount} ${companyCount === 1 ? 'company' : 'companies'}`;
+  }
   panel.appendChild(title);
 
+  // Group the leaks by host: one row per company, listing every disguise it received.
+  const byHost = {};
   for (const leak of found) {
+    (byHost[leak.host] = byHost[leak.host] || []).push(leak);
+  }
+  const blocked = site ? await blockedHosts(site) : new Set();
+
+  for (const host in byHost) {
     const row = document.createElement('div');
     row.className = 'leak';
     // textContent (not innerHTML) so a website can never inject HTML into our popup.
-    const host = document.createElement('b');
-    host.textContent = leak.host;
-    row.appendChild(host);
-    row.append(` · ${leak.method} · in ${leak.where} · ${leak.time}`);
+    const name = document.createElement('b');
+    name.textContent = host;
+    row.appendChild(name);
+    for (const leak of byHost[host]) {
+      const detail = document.createElement('div');
+      detail.textContent = `${leak.blocked ? '🛡️ stopped' : '• leaked'} · ${leak.method} · in ${leak.where} · ${leak.time}`;
+      row.appendChild(detail);
+    }
+
+    // Milestone 4: Block / Unblock button for this company on this website.
+    if (site) {
+      const isBlocked = blocked.has(host);
+      const button = document.createElement('button');
+      button.className = isBlocked ? 'unblock' : 'block';
+      button.textContent = isBlocked ? '✅ Blocked (click to unblock)' : `🛑 Block ${host} on ${site}`;
+      button.addEventListener('click', async () => {
+        if (isBlocked) {
+          await unblockLeak(host, site);
+        } else {
+          await blockLeak(host, site);
+        }
+        show(); // redraw the popup
+      });
+      row.appendChild(button);
+    }
     panel.appendChild(row);
   }
   box.appendChild(panel);
+}
+
+// ---------------- Milestone 4: Leak Blocker ----------------
+// declarativeNetRequest = Chrome's rules engine. We hand Chrome a rule, and Chrome itself
+// stops matching requests before they leave the browser. Rules survive browser restarts.
+
+// Hosts already blocked on this website.
+async function blockedHosts(site) {
+  const rules = await chrome.declarativeNetRequest.getDynamicRules();
+  const hosts = new Set();
+  for (const rule of rules) {
+    if ((rule.condition.initiatorDomains || []).includes(site)) {
+      for (const host of rule.condition.requestDomains || []) {
+        hosts.add(host);
+      }
+    }
+  }
+  return hosts;
+}
+
+// Adds a rule: "requests from `site` to `host` are blocked". Everything else on the site keeps working.
+async function blockLeak(host, site) {
+  const rules = await chrome.declarativeNetRequest.getDynamicRules();
+  const nextId = rules.reduce((max, rule) => Math.max(max, rule.id), 0) + 1; // each rule needs a unique number
+  await chrome.declarativeNetRequest.updateDynamicRules({
+    addRules: [{
+      id: nextId,
+      priority: 1,
+      action: { type: 'block' },
+      condition: {
+        requestDomains: [host],   // where the request is going (the tracker)
+        initiatorDomains: [site], // which website sends it (only block it there)
+      },
+    }],
+  });
+}
+
+// Removes the rule again.
+async function unblockLeak(host, site) {
+  const rules = await chrome.declarativeNetRequest.getDynamicRules();
+  const ids = rules
+    .filter((r) => (r.condition.requestDomains || []).includes(host) && (r.condition.initiatorDomains || []).includes(site))
+    .map((r) => r.id);
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: ids });
 }
 
 // ---------------- Milestone 3: canary email ----------------
