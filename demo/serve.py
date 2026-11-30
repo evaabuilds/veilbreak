@@ -13,7 +13,7 @@ DEMO_DIR = Path(__file__).parent
 # Fake "leaky" API answers for the Shadow API Map demo (all data is made up).
 FAKE_API = {
     "/api/users/1042": {"id": 1042, "name": "Demo User", "email": "demo.user@example.com",
-                        "phone": "+91 9000000000", "aadhaar": "2345 6789 0123", "city": "Bhopal"},
+                        "phone": "+91 9000000000", "aadhaar": "1234 5678 9010", "city": "Bhopal"},
     "/api/orders": {"orders": [{"id": 77, "item": "Headphones", "total": 1499}]},
 }
 

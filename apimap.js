@@ -19,13 +19,38 @@ function pathPattern(path) {
 // Is this request an API call (data), rather than a picture, font, style sheet or the page itself?
 function isApiCall(req) {
   const type = (req.mimeType || '').toLowerCase();
+  // Bug Hunt #5: "image/svg+xml" contains "xml", so icons were counted as APIs. Pictures, scripts,
+  // style sheets and web pages are never API data.
+  if (/^(image|font|video|audio)\/|javascript|css|text\/html/.test(type)) return false;
   return type.includes('json') || type.includes('xml') || /\/(api|graphql|v\d+)\b/i.test(new URL(req.url).pathname);
+}
+
+// Aadhaar numbers end with a Verhoeff check digit, so random 12-digit numbers almost never pass this test.
+function verhoeffValid(number) {
+  const d = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
+    [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]];
+  const p = [[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
+    [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]];
+  let c = 0;
+  [...number.replace(/\D/g, '')].reverse().forEach((ch, i) => { c = d[c][p[i % 8][Number(ch)]]; });
+  return c === 0;
+}
+
+// Finds values whose name (a JSON key or a nearby label) matches `labels`, e.g. "phone": "98765 43210".
+function labelledValues(body, labels, valuePattern) {
+  const re = new RegExp(`(?:${labels})["']?\\s*[:=]\\s*["']?(${valuePattern})`, 'gi');
+  return [...body.matchAll(re)].map((m) => m[1]);
 }
 
 const SECRET_PARAMS = /^(token|access_token|auth|authorization|api_key|apikey|key|session|sessionid|sid|password|pass|secret|otp)$/i;
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
-const INDIAN_MOBILE = /(?<!\d)(?:\+?91[-\s]?)?[6-9]\d{9}(?!\d)/g;
-const AADHAAR_LIKE = /(?<!\d)[2-9]\d{3}\s?\d{4}\s?\d{4}(?!\d)/g;
+// Bug Hunt #5: on real sites, any 10- or 12-digit number (prices, IDs, timestamps) matched these patterns.
+// Now a phone or Aadhaar number only counts when it is LABELLED as one ("phone": ..., "aadhaar": ...),
+// and an Aadhaar number must also pass the Verhoeff check digit.
+const PHONE_LABELS = 'phone|mobile|mobileno|mobile_number|contact|tel|whatsapp';
+const PHONE_VALUE = '(?:\\+?91[-\\s]?)?[6-9]\\d{4}\\s?\\d{5}';
+const AADHAAR_LABELS = 'aadhaar|aadhar|uidai|uid';
+const AADHAAR_VALUE = '\\d{4}\\s?\\d{4}\\s?\\d{4}';
 
 // Looks at one request and returns a list of findings: { level: 'high' | 'medium' | 'low', text }.
 function checkRequest(req, pageHost) {
@@ -47,12 +72,13 @@ function checkRequest(req, pageHost) {
 
   // 3. Personal data in the response: does the API send back more than the page needs?
   const body = req.body || '';
-  const emails = new Set(body.match(EMAIL) || []);
-  const phones = new Set(body.match(INDIAN_MOBILE) || []);
-  const aadhaar = new Set(body.match(AADHAAR_LIKE) || []);
+  // "icon@2x.png" looks like an email to the pattern, so drop matches that are really file names.
+  const emails = new Set((body.match(EMAIL) || []).filter((e) => !/\.(png|jpe?g|gif|svg|webp|avif|css|js)$/i.test(e)));
+  const phones = new Set(labelledValues(body, PHONE_LABELS, PHONE_VALUE));
+  const aadhaar = new Set(labelledValues(body, AADHAAR_LABELS, AADHAAR_VALUE).filter(verhoeffValid));
   if (emails.size) findings.push({ level: 'medium', text: `Response contains ${emails.size} email address(es)` });
   if (phones.size) findings.push({ level: 'medium', text: `Response contains ${phones.size} phone number(s)` });
-  if (aadhaar.size) findings.push({ level: 'high', text: `Response contains ${aadhaar.size} 12-digit number(s) that look like Aadhaar` });
+  if (aadhaar.size) findings.push({ level: 'high', text: `Response contains ${aadhaar.size} Aadhaar number(s) (valid check digit)` });
 
   // 4. Guessable IDs: /users/1042 invites trying /users/1043 (an "IDOR" bug if the server does not check).
   if (/\/\d{1,9}(\/|$)/.test(url.pathname)) {
@@ -135,5 +161,5 @@ function toOpenAPI(endpoints, pageHost) {
 
 // Lets Node.js tests load these functions; ignored in the browser.
 if (typeof module !== 'undefined') {
-  module.exports = { pathPattern, isApiCall, checkRequest, buildMap, toOpenAPI };
+  module.exports = { pathPattern, isApiCall, checkRequest, buildMap, toOpenAPI, verhoeffValid, labelledValues };
 }
